@@ -28,7 +28,7 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=14336"
           CODEGRAPH_NO_WATCHDOG: "1"
         run: |
-          codegraph index
+          codegraph init
 
       - name: Upload .codegraph Artifact
         uses: actions/upload-artifact@v4
