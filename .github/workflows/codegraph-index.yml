@@ -1,0 +1,39 @@
+name: Build CodeGraph Index
+
+on:
+  workflow_dispatch: # Lets you trigger this manually from the Actions tab anytime
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest # Standard runner has 16 GB RAM, preventing Node OOM
+
+    steps:
+      - name: Checkout android16-6.12
+        uses: actions/checkout@v4
+        with:
+          repository: MrPankaj24/android_kernel_samsung_s5e8535
+          ref: android16-6.12
+          fetch-depth: 1 # Shallow clone keeps download fast and disk usage low
+
+      - name: Install CodeGraph
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh
+          export PATH="$HOME/.local/bin:$HOME/.codegraph/bin:$PATH"
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$HOME/.codegraph/bin" >> $GITHUB_PATH
+          codegraph install
+
+      - name: Index Kernel Source
+        env:
+          NODE_OPTIONS: "--max-old-space-size=14336"
+          CODEGRAPH_NO_WATCHDOG: "1"
+        run: |
+          codegraph index
+
+      - name: Upload .codegraph Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codegraph-index-6.12
+          path: .codegraph/
+          include-hidden-files: true
+          retention-days: 7
