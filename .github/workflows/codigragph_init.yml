@@ -1,0 +1,71 @@
+name: Build CodeGraph Index Advance
+
+on:
+  workflow_dispatch:
+    inputs:
+      KERNEL_SOURCE:
+        description: 'Kernel Source URL'
+        required: true
+        type: string
+        default: 'https://github.com/MrPankaj24/android_kernel_samsung_s5e8535.git'
+      KERNEL_BRANCH:
+        description: 'Kernel Branch'
+        required: true
+        type: string
+        default: 'android16-6.12'
+      ARTIFACT_NAME:
+        description: 'Output Artifact Name (leave empty for auto-generated branch name)'
+        required: false
+        type: string
+        default: ''
+
+env:
+  KERNEL_ROOT: ${{ github.workspace }}/kernel_src
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest # Standard runner has 16 GB RAM
+
+    steps:
+      - name: ⚡ Setup 25GB Swap
+        uses: pierotofy/set-swap-space@master
+        with:
+          swap-size-gb: 25
+
+      - name: Clone Kernel Source
+        run: |
+          git clone --depth=1 -b "${{ inputs.KERNEL_BRANCH }}" "${{ inputs.KERNEL_SOURCE }}" "${KERNEL_ROOT}"
+
+      - name: Install CodeGraph
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh
+          export PATH="$HOME/.local/bin:$HOME/.codegraph/bin:$PATH"
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$HOME/.codegraph/bin" >> $GITHUB_PATH
+          codegraph install
+
+      - name: Index Kernel Source
+        working-directory: ${{ env.KERNEL_ROOT }}
+        env:
+          NODE_OPTIONS: "--max-old-space-size=32768" # 32 GB heap limit (16GB RAM + 25GB Swap)
+          CODEGRAPH_NO_WATCHDOG: "1"
+        run: |
+          codegraph init
+
+      - name: Prepare Artifact Name
+        id: meta
+        run: |
+          if [ -n "${{ inputs.ARTIFACT_NAME }}" ]; then
+            echo "name=${{ inputs.ARTIFACT_NAME }}" >> $GITHUB_OUTPUT
+          else
+            SAFE_BRANCH=$(echo "${{ inputs.KERNEL_BRANCH }}" | tr '/' '-')
+            echo "name=codegraph-index-${SAFE_BRANCH}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Upload .codegraph Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.name }}
+          path: ${{ env.KERNEL_ROOT }}/.codegraph/
+          include-hidden-files: true
+          retention-days: 7
