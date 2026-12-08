@@ -5,9 +5,14 @@ on:
 
 jobs:
   build-index:
-    runs-on: ubuntu-latest # Standard runner has 16 GB RAM, preventing Node OOM
+    runs-on: ubuntu-latest # Standard runner has 16 GB RAM
 
     steps:
+      - name: ⚡ Setup 25GB Swap
+        uses: pierotofy/set-swap-space@master
+        with:
+          swap-size-gb: 25
+
       - name: Checkout android16-6.12
         uses: actions/checkout@v4
         with:
@@ -25,7 +30,7 @@ jobs:
 
       - name: Index Kernel Source
         env:
-          NODE_OPTIONS: "--max-old-space-size=14336"
+          NODE_OPTIONS: "--max-old-space-size=32768" # 32 GB heap limit (16GB RAM + 25GB Swap)
           CODEGRAPH_NO_WATCHDOG: "1"
         run: |
           codegraph init
