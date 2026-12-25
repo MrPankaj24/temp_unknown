@@ -41,9 +41,9 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install CodeGraph (Fork)
+      - name: Install CodeGraph (Fork main)
         run: |
-          git clone --depth=1 https://github.com/MrPankaj24/codegraph.git "$HOME/codegraph-src"
+          git clone --depth=1 -b main https://github.com/MrPankaj24/codegraph.git "$HOME/codegraph-src"
           cd "$HOME/codegraph-src"
           npm ci
           npm run build
