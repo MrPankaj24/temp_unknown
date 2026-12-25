@@ -36,13 +36,21 @@ jobs:
         run: |
           git clone --depth=1 -b "${{ inputs.KERNEL_BRANCH }}" "${{ inputs.KERNEL_SOURCE }}" "${KERNEL_ROOT}"
 
-      - name: Install CodeGraph
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install CodeGraph (Fork)
         run: |
-          curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh
-          export PATH="$HOME/.local/bin:$HOME/.codegraph/bin:$PATH"
+          git clone --depth=1 https://github.com/MrPankaj24/codegraph.git "$HOME/codegraph-src"
+          cd "$HOME/codegraph-src"
+          npm ci
+          npm run build
+          mkdir -p "$HOME/.local/bin"
+          ln -sfn "$HOME/codegraph-src/dist/bin/codegraph.js" "$HOME/.local/bin/codegraph"
           echo "$HOME/.local/bin" >> $GITHUB_PATH
-          echo "$HOME/.codegraph/bin" >> $GITHUB_PATH
-          codegraph install
+          "$HOME/.local/bin/codegraph" --version
 
       - name: Index Kernel Source
         working-directory: ${{ env.KERNEL_ROOT }}
